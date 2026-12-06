@@ -10,5 +10,3 @@ eg help         # list commands
 ```
 
 `eg create` needs the GitHub CLI: `brew install gh && gh auth login`.
-
-See [PLAN.md](PLAN.md) for the full command list and design.
