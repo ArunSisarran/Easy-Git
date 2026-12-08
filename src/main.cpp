@@ -31,6 +31,7 @@ Where am I?
 
 Saving work
   eg save "message"            Commit everything with that message
+  eg save "message" <file...>  Commit only those files
   eg amend                     Fold staged changes into the last commit (unpushed only)
   eg undo                      Take back the last commit, keeping your changes
 
@@ -209,10 +210,19 @@ int create(const Args &args) {
 
 int save(const Args &args) {
     // The shell strips the quotes, so a quoted message arrives as exactly one argument.
-    const std::string message = args.size() == 1 ? args[0] : "";
-    if (message.empty()) die("put the message in quotes: eg save \"your message\"");
-    if (int exitCode = run({"git", "add", "-A"})) return exitCode;
-    return run({"git", "commit", "-m", message});
+    const std::string message = args.empty() ? "" : args[0];
+    if (message.empty()) die("put the message in quotes: eg save \"your message\" [file...]");
+    const Args files(args.begin() + 1, args.end());
+    if (files.empty()) {
+        if (int exitCode = run({"git", "add", "-A"})) return exitCode;
+        return run({"git", "commit", "-m", message});
+    }
+    if (int exitCode = run(concat({"git", "add", "--"}, files))) {
+        std::cerr << "eg: if those words were your message, put it in quotes: eg save \"your message\"\n";
+        return exitCode;
+    }
+    // Paths after -- commit only those files, even if other changes are staged.
+    return run(concat({"git", "commit", "-m", message, "--"}, files));
 }
 
 int amend() {
